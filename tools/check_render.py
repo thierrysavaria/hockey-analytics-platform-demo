@@ -1,12 +1,4 @@
-"""Smoke test: serve the demo locally and exercise every main view.
-
-Renders the default board, a goalie card, a power-play board (which exercises
-the structural-missingness path), the other league, and the ranking table,
-failing loudly on any console error that is not an expected path-walk 404.
-
-    pip install playwright && playwright install chromium
-    python tools/check_render.py
-"""
+"""Smoke test: serve the demo locally and exercise every main view."""
 import http.server, socketserver, threading, functools, pathlib
 from playwright.sync_api import sync_playwright
 
@@ -18,12 +10,10 @@ socketserver.TCPServer.allow_reuse_address = True
 httpd = socketserver.TCPServer(("127.0.0.1", PORT), handler)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-
 def log(pg, label):
     print(f"[{label}] sub={pg.inner_text('#sub')[:70]!r} "
           f"card={len(pg.inner_html('#card'))} "
           f"err={pg.inner_text('#err')[:60] if pg.is_visible('#err') else '-'}")
-
 
 errors = []
 with sync_playwright() as pw:

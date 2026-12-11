@@ -1,10 +1,4 @@
 // Light/dark theme toggle.
-//
-// This file only wires the TOGGLE BUTTON. The early theme application (so a
-// light-saved visitor doesn't see a flash of the default dark theme) lives as
-// an inline <script> at the very top of each page's <head>, before the CSS
-// link -- an external/deferred script here would still run after first paint
-// on a slow connection.
 (function () {
   function apply(theme) {
     document.documentElement.setAttribute('data-theme', theme);

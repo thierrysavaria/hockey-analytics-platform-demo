@@ -17,14 +17,10 @@
 CREATE TABLE raw.pull_log (
     pull_id         BIGSERIAL PRIMARY KEY,
     source          TEXT NOT NULL,        -- 'veridian'
-    tap             TEXT NOT NULL,        -- 'team_metrics','comparison_export','events','pp_beta'
+    tap             TEXT NOT NULL,        -- which scraper produced it
     league_id       INT,
     season_id       INT,
-    topic_id        INT,
     manpower_code   TEXT,
-    team_source_id  TEXT,
-    request_url     TEXT,
-    request_params  JSONB,
     row_count       INT,
     status          TEXT NOT NULL DEFAULT 'ok',
     error_message   TEXT,
@@ -43,7 +39,6 @@ CREATE TABLE raw.team_metric_payload (
     payload         JSONB NOT NULL
 );
 
-
 -- ---------------------------------------------------------------------------
 -- Metric catalog
 --
@@ -58,7 +53,6 @@ CREATE TABLE core.metric (
     display_name    TEXT NOT NULL,            -- as coaches read it
     source          TEXT NOT NULL,            -- 'veridian'
     tap             TEXT NOT NULL,            -- which scraper produces it
-    topic_id        INT,                      -- vendor topic
     unit            TEXT,                     -- 'per_20','rate','percentage','count','minutes'
     entity_level    TEXT NOT NULL CHECK (entity_level IN ('player','team')),
     higher_is_better BOOLEAN NOT NULL,
@@ -66,7 +60,6 @@ CREATE TABLE core.metric (
 );
 
 CREATE INDEX idx_metric_tap ON core.metric (tap);
-
 
 -- ---------------------------------------------------------------------------
 -- Player facts (tidy/long)
@@ -96,7 +89,6 @@ CREATE TABLE core.player_metric_value (
 CREATE INDEX idx_pmv_metric   ON core.player_metric_value (metric_id, season_id, manpower_code);
 CREATE INDEX idx_pmv_team     ON core.player_metric_value (team_key, season_id);
 
-
 -- ---------------------------------------------------------------------------
 -- Team facts (the vendor's team-sheet CSVs: oz_entries, faceoffs, dumpin, lpr,
 -- possession, playmaking). Same shape, team-level.
@@ -113,41 +105,3 @@ CREATE TABLE core.team_metric_value (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (team_key, season_id, manpower_code, metric_id)
 );
-
-
--- ---------------------------------------------------------------------------
--- Event-level play sequences. Kept deliberately thin for the pilot: enough to
--- support PP breakout work without trying to model all of the vendor's schema.
--- ---------------------------------------------------------------------------
-CREATE TABLE core.game (
-    game_key        BIGSERIAL PRIMARY KEY,
-    source_game_id  TEXT NOT NULL UNIQUE,
-    league_id       INT REFERENCES core.league(league_id),
-    season_id       INT REFERENCES core.season(season_id),
-    game_date       DATE,
-    home_team_key   BIGINT REFERENCES core.team(team_key),
-    away_team_key   BIGINT REFERENCES core.team(team_key)
-);
-
-CREATE TABLE core.event (
-    event_id            BIGSERIAL PRIMARY KEY,
-    game_key            BIGINT NOT NULL REFERENCES core.game(game_key) ON DELETE CASCADE,
-    period              INT,
-    period_time         NUMERIC,
-    event_name          TEXT,
-    player_key          BIGINT REFERENCES core.player(player_key),
-    team_key            BIGINT REFERENCES core.team(team_key),
-    x_coord             NUMERIC,
-    y_coord             NUMERIC,
-    zone                TEXT,
-    team_skaters        INT,
-    opp_skaters         INT,
-    manpower_code       TEXT REFERENCES core.manpower(manpower_code),
-    outcome             TEXT,
-    -- everything else from the play-sequence CSV, unmodeled
-    attributes          JSONB
-);
-
-CREATE INDEX idx_event_game     ON core.event (game_key);
-CREATE INDEX idx_event_player   ON core.event (player_key);
-CREATE INDEX idx_event_manpower ON core.event (manpower_code, team_skaters, opp_skaters);

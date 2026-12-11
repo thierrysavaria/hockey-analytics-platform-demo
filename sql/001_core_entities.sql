@@ -100,14 +100,9 @@ CREATE INDEX idx_team_alias_norm ON core.team_alias (alias_norm);
 CREATE TABLE core.player (
     player_key      BIGSERIAL PRIMARY KEY,
     full_name       TEXT NOT NULL,
-    first_name      TEXT,
-    last_name       TEXT,
     birthdate       DATE,
     birth_year      INT GENERATED ALWAYS AS (EXTRACT(YEAR FROM birthdate)::INT) STORED,
     shoots          TEXT CHECK (shoots IN ('L','R')),
-    height_cm       NUMERIC(5,1),
-    weight_kg       NUMERIC(5,1),
-    hometown        TEXT,
     position_group  TEXT REFERENCES core.position_group(position_group),
     nhl_draft       TEXT,
     -- Flags a player whose identity was matched by fuzzy fallback rather than
@@ -129,7 +124,6 @@ CREATE TABLE core.player_source_id (
 
 CREATE INDEX idx_player_source_player_key ON core.player_source_id (player_key);
 CREATE INDEX idx_player_birthdate         ON core.player (birthdate);
-CREATE INDEX idx_player_lastname_lower    ON core.player (lower(last_name));
 
 
 -- ---------------------------------------------------------------------------

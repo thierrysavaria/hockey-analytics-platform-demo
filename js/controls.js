@@ -1,16 +1,10 @@
-// Weight/gate controls: gate sliders (each paired with an editable number field),
-// weight sliders grouped by area with a live % share, an "+ add metric" per area,
-// and a Download-settings-as-YAML button. The handlers referenced by the inline
-// oninput/onclick (setGate/setWeight/addMetric/downloadYAML) are exposed on window
-// by main.js. drawControls/updateFamilyShares/syncPair only render + reconcile DOM.
+// Weight and gate controls for the board.
 import { STATE } from './state.js?v=20261122a';
 import { weightedMetrics } from './model.js?v=20261022a';
 import { renderPresets } from './presets.js?v=20261019d';
 import { videoAffordance } from './video.js?v=20261112a';
 import { esc } from './util.js?v=20261019d';
 
-// Weight rows are board-wide config, but "does this player have clips" is
-// necessarily per-player -- use the currently selected one.
 const rowVideoAffordance = m => {
   const d = STATE.data, p = d.players.find(x => x.id === STATE.playerId);
   return videoAffordance(d.weight_set.league, d.weight_set.position, p?.team, d.season,
@@ -25,10 +19,6 @@ function gateSlider(key, label, min, max, val){
       oninput="setGate('${key}',this.value)"></div>`;
 }
 
-/** Birth-year cohort select: "All ages" plus every birth year present on the board,
- *  newest first. Picking one re-scopes the qualified pool (and so every percentile)
- *  to just that class, by design -- a raw/all-ages board rewards physical
- *  maturity, birth-year is what separates "good now" from "good for his age." */
 function birthYearSelect(players, val){
   const years = [...new Set(players.map(p => p.birth_year).filter(y => y != null))].sort((a, b) => b - a);
   const opts = [`<option value="all"${val === 'all' ? ' selected' : ''}>All ages</option>`]
@@ -37,15 +27,6 @@ function birthYearSelect(players, val){
       <select id="gs_birthYear" oninput="setGate('birthYear',this.value)">${opts.join('')}</select></div>`;
 }
 
-/** NCAA class-year cohort select (Fr/So/Jr/Sr/Gr, matched from the roster source --
- *  db/migrations/026_ncaa_rosters.sql). A different question from birth-year:
- *  class doesn't track age (redshirts, grad transfers), so this is a second,
- *  independent cohort filter, not a replacement. Fixed class order, not
- *  alphabetical; only classes actually present on this board are offered.
- *  Class year only exists for NCAA (one roster source only) -- junior
- *  leagues (OHL/WHL/QMJHL/...) never populate `class_year`, so this control
- *  is omitted entirely on those boards rather than shown with one dead
- *  "All classes" option. */
 const CLASS_YEAR_ORDER = ['Fr', 'So', 'Jr', 'Sr', 'Gr'];
 function classYearSelect(players, val){
   const present = new Set(players.map(p => p.class_year).filter(Boolean));
@@ -57,14 +38,6 @@ function classYearSelect(players, val){
       <select id="gs_classYear" oninput="setGate('classYear',this.value)">${opts.join('')}</select></div>`;
 }
 
-/** The gate controls as standalone markup, with no surrounding <h3> or
- *  weights panel.
- *
- *  EXPORTED so rankings.js renders the SAME controls rather than growing its
- *  own copy -- they write to the same STATE.gates through the same window
- *  .setGate, so whichever view you adjust them in, the other is already in
- *  sync when you switch. Duplicating the markup would have meant two sets of
- *  element ids (gn_/gr_/gs_) fighting over syncPair()'s lookups. */
 export function gateControlsHTML(){
   const d = STATE.data, g = STATE.gates;
   const gmax = Math.ceil(Math.max(...d.players.map(p => p.toi_minutes || 0)));
@@ -79,7 +52,6 @@ export function gateControlsHTML(){
   </div>`;
 }
 
-/** Render the whole gate + weights panel into #controls. */
 export function drawControls(){
   const d = STATE.data, g = STATE.gates;
   const wm = weightedMetrics();
@@ -88,23 +60,9 @@ export function drawControls(){
   const gatesHTML = `<h3>Gate</h3>${gateControlsHTML()}`;
 
   let wHTML = '<h3 style="margin-top:14px">Weights <span style="text-transform:none;font-weight:400">— live % share per area</span></h3>';
-  // An area only renders by default if it already carries a weighted metric --
-  // otherwise every board showed every one of the 8 fixed areas even when most were structurally empty for that manpower
-  // (e.g. "Power play"/"Short-Handed" on a pure ES board, since no ES-sourced
-  // candidate ever classifies into either -- see the export step's
-  // _coach_family PP/SH-BLEND rule), rendering as a dead header + 0.0% with
-  // nothing under it. An area
-  // manually revealed via "+ Add area" (STATE.extraFamilies) stays visible
-  // even at 0% so the coach can keep building it out.
   const hasCandidates = fam => d.metrics.some(m => m.family === fam && (STATE.weights[m.code] || 0) === 0);
   const visible = STATE.families.filter(fam =>
     wm.some(m => m.family === fam) || STATE.extraFamilies.has(fam));
-  // Base/context (Overall Rating, Strength of Opposition, Strength of
-  // Teammate) is never addable on a PP or SH board:
-  // Overall Rating is an ES-only metric, and SOO/SOT are computed from a
-  // mostly-ES sample -- meaningful for AS/ES, not for special teams. It's
-  // still shown normally (as a visible, weighted area) on AS/ES boards,
-  // this only blocks it from being manually revealed where it doesn't apply.
   const noBaseContext = ['PP', 'SH'].includes(d.weight_set.manpower);
   const dormant = STATE.families.filter(fam => !visible.includes(fam) && hasCandidates(fam)
     && !(fam === 'Base/context' && noBaseContext));
@@ -137,7 +95,6 @@ export function drawControls(){
     </select></div>`;
   }
 
-  // League-equivalency notes belong to the production CHL boards and are not part of this demo.
   const ncaaeNote = '';
   const chlGoalieNote = '';
 
@@ -159,7 +116,6 @@ export function drawControls(){
   renderPresets();
 }
 
-/** Recompute each area's live % share in place (no full re-render, keeps focus). */
 export function updateFamilyShares(){
   const wm = weightedMetrics();
   const tot = STATE.data.metrics.reduce((s, m) => s + (STATE.weights[m.code] || 0), 0);
@@ -170,7 +126,6 @@ export function updateFamilyShares(){
   });
 }
 
-/** Keep a slider and its number field in step without stealing focus from either. */
 export function syncPair(a, b, val){
   for(const id of [a, b]){
     const el = document.getElementById(id);
@@ -178,7 +133,6 @@ export function syncPair(a, b, val){
   }
 }
 
-/** Export the current weights + gates as a config/weights/-shaped YAML download. */
 export function downloadYAML(){
   const d = STATE.data, g = STATE.gates;
   const rows = d.metrics.filter(m => (STATE.weights[m.code] || 0) > 0)

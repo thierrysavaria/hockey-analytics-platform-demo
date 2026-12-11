@@ -3,9 +3,8 @@
 -- Five changes agreed before the first build:
 --
 --   1. core.manpower PP/SH switch to the vendor's own pooled endpoint
---      (situation filter alone, no skater-state filter) for the weighted model's own fetch --
---      by design Granular per-situation pulls (migration 005) are
---      untouched.
+--      (situation filter alone, no skater-state filter) for the weighted model's own fetch.
+--      Granular per-situation pulls (migration 005) are untouched.
 --   2. core.qualification_gate -- a population-level minimum TOI/games per
 --      (position_group, manpower_code), used to keep small-sample players
 --      out of the percentile POPULATION, not just off the final rank.
@@ -20,10 +19,6 @@
 --      *active* sets for the same (position_group, manpower_code, archetype)
 --      slot -- while still allowing e.g. F and D to deliberately share one
 --      weight_set's worth of values for a given manpower.
---   6. core.event gains promoted columns for fields that were going to be
---      buried in the `attributes` JSONB catch-all but turned out to matter:
---      possession context, play section, flags, and the as-pulled player
---      identity snapshot (jersey/position/name at the time of the event).
 -- ============================================================================
 
 
@@ -80,7 +75,7 @@ INSERT INTO core.qualification_gate (position_group, manpower_code, min_toi_minu
 -- CAVEAT: this scaling assumes non-negative metric values (true for the
 -- per-20 / rate / percentage metrics the pilot uses). A metric that can go
 -- negative (e.g. a net differential) would need different handling --
--- revisit when real metrics land in Session 3 if any turn out to be signed.
+-- revisit if a signed metric is ever added.
 --
 -- Gated-out rows are NOT dropped: value/toi/games stay visible (per the
 -- "structurally missing, not zero" rule), only pctile is NULL and
@@ -380,25 +375,3 @@ CREATE TRIGGER trg_roster_stint_within_season
 CREATE UNIQUE INDEX idx_weight_set_active_scope ON core.weight_set
     (position_group, manpower_code, COALESCE(archetype, '__generic__'))
     WHERE is_active;
-
-
--- ---------------------------------------------------------------------------
--- 6. Promoted event-level columns (schema only -- the event-level ingest
--- tap itself is still Session 11 by design's build order). Raw
--- as-pulled player identity fields are kept alongside player_key, same
--- rationale as core.player_source_id.source_name: identity resolution may
--- not have matched yet, and jersey/position at the moment of the event can
--- differ from current roster state.
--- ---------------------------------------------------------------------------
-ALTER TABLE core.event
-    ADD COLUMN current_possession         TEXT,
-    ADD COLUMN current_play_in_possession TEXT,
-    ADD COLUMN is_possession_event        BOOLEAN,
-    ADD COLUMN last_play_in_possession    TEXT,
-    ADD COLUMN play_section               TEXT,
-    ADD COLUMN event_type                 TEXT,
-    ADD COLUMN flags                      TEXT[],
-    ADD COLUMN player_jersey              TEXT,
-    ADD COLUMN player_position            TEXT,
-    ADD COLUMN player_first_name          TEXT,
-    ADD COLUMN player_last_name           TEXT;

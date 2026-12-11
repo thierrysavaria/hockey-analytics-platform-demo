@@ -1,10 +1,4 @@
 // Shared offensive-zone rink for the pre-scout and post-game pages (fake data).
-// Classic script so the pages still open from disk.
-//
-// Coordinates: x is distance in feet out from the goal line (0 = goal line,
-// 64 = blue line), y is lateral (-42.5..42.5). The net is on the right, the
-// blue line and a strip of neutral ice on the left, so both lines read at a
-// glance. Callers draw their own markers between open() and close().
 (function(){
   'use strict';
   var S = 5, M = 8, FAR = 76, BOARD_END = -11, R = 28;           // px per foot, margin, left edge, end boards, corner radius
@@ -14,8 +8,6 @@
   function Y(y){ return +(M + (42.5 + y) * S).toFixed(1); }
   function pt(d, y){ return X(d).toFixed(1) + ',' + Y(y).toFixed(1); }
 
-  // Board outline. The left end is open (ice continues toward center), so the
-  // stroked path has no left edge; the filled path closes it.
   var edge = 'M' + pt(FAR, -42.5) + ' H' + X(BOARD_END + R) +
     ' A' + R * S + ',' + R * S + ' 0 0 1 ' + pt(BOARD_END, -14.5) +
     ' V' + Y(14.5) +

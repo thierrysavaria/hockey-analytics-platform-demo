@@ -5,9 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Northgate player cards</title>
-<!-- Coach-facing player-card / ranking-board app. Structure only; styles in css/app.css, logic in ES modules under
-     js/ (entry: js/main.js). Percentiles are recomputed CLIENT-SIDE from the raw
-     values in board_<id>_<season>.json using the DB's value-proportional formula. -->
 <link rel="stylesheet" href="css/app.css?v=20261117a">
 <script src="js/theme.js?v=20261111a" defer></script>
 <script>
@@ -63,8 +60,6 @@
   <div class="sub" id="sub">loading…</div>
 
   <div id="err" class="err" style="display:none"></div>
-  <!-- Shown only when a deep link (?season=/?player=) couldn't be honored
-       exactly -- see showNotice() in js/main.js. -->
   <div id="deepNotice" class="err" style="display:none"></div>
 
   <div id="app" style="display:none">
@@ -96,12 +91,8 @@
     <div class="panel" id="controls"></div>
   </div>
 </div>
-<!-- Client-side PDF generation for the Download PDF button (§ cards/rankings
-     are rendered live in the browser, so there's no pre-built file to link to
-     the way reports.html does -- this renders the current view to a PDF on
-     the fly). Loaded from Cloudflare's own cdnjs with `async`, so a slow or blocked CDN can never delay the app itself;
-     only the Download PDF button depends on it. -->
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
 <script type="module" src="js/main.js?v=20261210a"></script>
+<p class="meta" style="margin-top:18px">Design assisted by Claude AI.</p>
 </body>
 </html>

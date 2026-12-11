@@ -1,34 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the synthetic dataset this demo runs on.
-
-The production app is fed by a Postgres warehouse of licensed tracking data.
-None of that can be published, so this script fabricates a dataset with the
-same *shape* — identical JSON contract, same structural rules — using invented
-leagues, teams and players. The front end is then byte-for-byte the production
-front end, running against data that belongs to nobody.
-
-Two properties are deliberately preserved from the real pipeline, because they
-are what the front end is actually built to handle:
-
-1.  **Structural missingness is not zero.** A forward who never kills penalties
-    has no short-handed numbers at all. Those cells are emitted as ``null``,
-    never 0, so the "no data" and "zero performance" cases stay distinguishable
-    all the way to the card. See ``_apply_structural_missingness``.
-
-2.  **Direction is per metric.** Some metrics are better when they go *down*
-    (turnovers, shots against). Each metric carries an explicit
-    ``higher_is_better`` flag; nothing infers it from the name.
-
-Players are generated from a latent skill vector rather than independently per
-metric, so a good player looks good across related metrics and the ranking
-board behaves the way a real one does instead of being noise.
-
-Usage::
-
-    python tools/generate_demo_data.py [--out data/exports] [--seed 7]
-
-Output: ``boards.json`` and one ``board_<id>_<season>.json`` per board-season.
-"""
+"""Generate the synthetic dataset this demo runs on."""
 
 from __future__ import annotations
 
@@ -38,10 +9,6 @@ import math
 import pathlib
 import random
 from datetime import date, datetime, timezone
-
-# --------------------------------------------------------------------------
-# Fictional world
-# --------------------------------------------------------------------------
 
 SEASONS = [
     {"season": "2024-25", "season_id": 11, "through": "2025-04-12"},
@@ -113,30 +80,11 @@ LAST_NAMES = [
 
 CLASS_YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate"]
 
-# --------------------------------------------------------------------------
-# Metric catalogs
-# --------------------------------------------------------------------------
-# The first six metrics of each catalog are named in plain hockey language, so
-# a reader can see what the card is doing. Everything past that is deliberately
-# anonymised to "Metric 07", "Metric 08", ... — the real catalog is the data
-# provider's vocabulary and is not ours to publish. The point of this demo is
-# how the information is presented, not which statistics sit behind it.
-
 FAMILIES = ["Base/context", "Shooting", "Playmaking", "Transition",
             "Defending", "Possession"]
 
 GOALIE_FAMILIES = ["Base/context", "Shot stopping", "Rebounding",
                    "Recoveries", "Passing", "Possession"]
-
-# Each named metric is (code_template, name, short_name, family, unit,
-# higher_is_better, scale). `scale` tells the value generator which range the
-# number lives in — the front end reads some of these by code to fill the
-# headline tiles on a card, and a share stored on the wrong scale renders as
-# "0.4%" instead of "44%".
-#   unit_ratio  0..1 fraction shown as a percent by the card
-#   pct_100     already on a 0..100 scale
-#   per_20      a rate, roughly 0..4
-#   signed      can go either side of zero (goals above/below expected)
 
 SKATER_NAMED = [
     ("s_{mp}_xg",              "Expected Goals",          "xG",          "Shooting",     "per_20",     True,  "per_20"),
@@ -162,22 +110,14 @@ GOALIE_NAMED = [
 
 N_ANON_METRICS = 16       # numbered metrics after the named ones
 
-
 def build_metrics(position: str, manpower: str, rng: random.Random) -> list[dict]:
-    """Metric catalog for one board. Codes are stable across seasons.
-
-    `_scale` is generator bookkeeping and is stripped before the board is
-    written; it never reaches the published JSON.
-    """
+    """Metric catalog for one board."""
     named = GOALIE_NAMED if position == "G" else SKATER_NAMED
     families = GOALIE_FAMILIES if position == "G" else FAMILIES
     mp = manpower.lower()
     metrics: list[dict] = []
 
     for code_t, name, short, family, unit, hib, scale in named:
-        # Strength of opposition / teammates describe the CONTEXT a player was
-        # used in, not how well he played, so they are shown on the card but
-        # carry no weight in the rating.
         is_context = scale == "pct_100"
         metrics.append({
             "code": code_t.format(mp=mp),
@@ -195,8 +135,6 @@ def build_metrics(position: str, manpower: str, rng: random.Random) -> list[dict
 
     start = len(named) + 1
     for i in range(start, start + N_ANON_METRICS):
-        # A deliberate minority are lower-is-better, so the direction handling
-        # in the card/board is actually exercised by the demo data.
         hib = rng.random() > 0.22
         unit = rng.choice(["per_20", "percentage", "total"])
         metrics.append({
@@ -207,14 +145,7 @@ def build_metrics(position: str, manpower: str, rng: random.Random) -> list[dict
             "source_manpower": manpower,
             "unit": unit,
             "higher_is_better": hib,
-            # A few stay unverified: the production export refuses to put a
-            # metric on a board until its direction has been signed off, and
-            # the demo keeps that behavior visible.
             "direction_verified": rng.random() > 0.08,
-            # Roughly half the anonymised catalog carries weight by default;
-            # the rest sits at zero for the viewer to dial in. That mirrors a
-            # real weight set, which is a coach's opinion about which of a
-            # large catalog actually matters.
             "default_weight": round(rng.uniform(0.5, 2.0), 1) if rng.random() < 0.5 else None,
             "_scale": {"per_20": "per_20", "percentage": "unit_ratio",
                        "total": "count"}[unit],
@@ -222,18 +153,12 @@ def build_metrics(position: str, manpower: str, rng: random.Random) -> list[dict
         })
     return metrics
 
-
 GATES = {   # demo values only; the production thresholds are set per deployment and not published
     "AS": {"min_toi_minutes": 120.0, "min_games": 8},
     "ES": {"min_toi_minutes": 90.0,  "min_games": 8},
     "PP": {"min_toi_minutes": 25.0,  "min_games": 6},
     "SH": {"min_toi_minutes": 15.0,  "min_games": 6},
 }
-
-# --------------------------------------------------------------------------
-# Players
-# --------------------------------------------------------------------------
-
 
 def make_roster(league: dict, rng: random.Random, next_id: list[int]) -> list[dict]:
     """One league's players, with a latent skill that drives every metric."""
@@ -249,9 +174,6 @@ def make_roster(league: dict, rng: random.Random, next_id: list[int]) -> list[di
                     if name not in used_names:
                         used_names.add(name)
                         break
-                # Depth-chart slot drives both ice time and skill: a first-line
-                # player is better AND plays more, which is what makes a real
-                # leaderboard correlate with ice time.
                 depth = slot / max(count - 1, 1)
                 skill = rng.gauss(0.62 - 0.45 * depth, 0.16)
                 players.append({
@@ -262,19 +184,14 @@ def make_roster(league: dict, rng: random.Random, next_id: list[int]) -> list[di
                     "position": position,
                     "birth_year": rng.choice([2003, 2004, 2005, 2006, 2006, 2007, 2007, 2008]),
                     "class_year": rng.choice(CLASS_YEARS) if league["collegiate"] else None,
-                    # In the collegiate league nobody is "committed"; in the
-                    # junior league a minority have verbally committed.
                     "committed": (not league["collegiate"]) and rng.random() < 0.14,
                     "depth": depth,
                     "skill": max(0.02, min(0.98, skill)),
-                    # Special-teams usage is a roster decision, not a skill one:
-                    # plenty of good players never see the PK.
                     "plays_pp": rng.random() < (0.75 - 0.5 * depth),
                     "plays_pk": rng.random() < (0.55 - 0.3 * depth),
                 })
                 next_id[0] += 1
     return players
-
 
 def toi_for(player: dict, manpower: str, games: int, rng: random.Random) -> float | None:
     """Minutes in this manpower state, or None if the player never plays it."""
@@ -293,21 +210,13 @@ def toi_for(player: dict, manpower: str, games: int, rng: random.Random) -> floa
         return None
     return round(max(0.4, per_game * rng.uniform(0.8, 1.2)) * games, 2)
 
-
 def raw_values(player: dict, metrics: list[dict], manpower: str,
                season_shift: float, rng: random.Random) -> list[float | None]:
-    """Metric values for one player on one board.
-
-    Each value is the player's latent skill, nudged per metric and per season
-    and pushed through the metric's own unit, so related metrics move together
-    the way they do in real tracking data.
-    """
+    """Metric values for one player on one board."""
     out: list[float | None] = []
     skill = max(0.02, min(0.98, player["skill"] + season_shift))
     for m in metrics:
         scale = m["_scale"]
-        # Strength of opposition/teammates is a usage fact, not a talent one:
-        # the better players draw the harder matchups, but only loosely.
         if scale == "pct_100":
             out.append(round(50.0 + 6.0 * (skill - 0.5) + rng.gauss(0, 1.6), 6))
             continue
@@ -316,8 +225,6 @@ def raw_values(player: dict, metrics: list[dict], manpower: str,
         # A lower-is-better metric should be LOW for a good player.
         eff = (1.0 - s) if not m["higher_is_better"] else s
         if scale == "signed":
-            # Actual-minus-expected: negative is good, so a strong goalie sits
-            # below zero. `eff` is already inverted for lower-is-better.
             val = round(-7.5 * (1.0 - eff) + 7.5 * eff * 0.35 + rng.gauss(0, 0.8), 6)
         elif scale == "unit_ratio":
             val = round(max(0.0, min(1.0, 0.36 + 0.52 * eff + rng.gauss(0, 0.02))), 6)
@@ -329,43 +236,24 @@ def raw_values(player: dict, metrics: list[dict], manpower: str,
         out.append(val)
     return out
 
-
 def _apply_structural_missingness(raw: list[float | None], metrics: list[dict],
                                   player: dict, manpower: str,
                                   rng: random.Random) -> None:
-    """Blank out cells the player structurally cannot have.
-
-    This is the rule the whole pipeline is built around: a player who never
-    kills penalties has *no* short-handed numbers, and that is a different fact
-    from having bad ones. Emitting 0 here would quietly rank him last instead
-    of leaving him out of the comparison.
-    """
+    """Blank out cells the player structurally cannot have."""
     if manpower == "PP" and not player["plays_pp"]:
         raw[:] = [None] * len(raw)
         return
     if manpower == "SH" and not player["plays_pk"]:
         raw[:] = [None] * len(raw)
         return
-    # Even within a state a player sees, rare events simply may not have
-    # happened yet this season.
     for i, m in enumerate(metrics):
-        # The headline stats a coach quotes are always measured; it is the long
-        # tail of rarer events that genuinely may not have happened yet.
         if m["_core"] or m["unit"] != "percentage":
             continue
         if rng.random() < (0.16 if manpower in ("PP", "SH") else 0.05):
             raw[i] = None
 
-
 def rating_from(raw: list[float | None], metrics: list[dict]) -> float:
-    """A single 0-100 number standing in for the database's weighted rating.
-
-    The real rating is a weighted blend of percentile scores computed over the
-    qualified population; the board recomputes the same thing client-side as
-    the viewer moves the weight sliders. This is only the stored starting
-    point, so an equal-weight blend of each value's position in its own plausible
-    range is close enough to look and behave right.
-    """
+    """A single 0-100 number standing in for the database's weighted rating."""
     vals = []
     for v, m in zip(raw, metrics):
         if v is None:
@@ -385,12 +273,6 @@ def rating_from(raw: list[float | None], metrics: list[dict]) -> float:
     if not vals:
         return 0.0
     return round(100 * sum(vals) / len(vals), 2)
-
-
-# --------------------------------------------------------------------------
-# Assembly
-# --------------------------------------------------------------------------
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
@@ -418,9 +300,6 @@ def main() -> int:
             for manpower in MANPOWER:
                 metrics = build_metrics(position["code"], manpower, rng)
                 gates = GATES[manpower]
-                # Ratings are carried across seasons so the card's history
-                # sparkline and the season-over-season deltas have something
-                # real to show.
                 history: dict[int, list[dict]] = {p["id"]: [] for p in pool}
                 prior_payload: dict[int, dict] = {}
 
@@ -429,8 +308,6 @@ def main() -> int:
                     players_out = []
 
                     for p in pool:
-                        # The newest season is in progress, so it carries fewer
-                        # games than the two completed ones behind it.
                         games = (rng.randint(19, 28) if s_i == len(SEASONS) - 1
                                  else rng.randint(31, 38))
                         toi = toi_for(p, manpower, games, rng)
@@ -499,7 +376,6 @@ def main() -> int:
                             "position": position["code"],
                             "manpower": manpower,
                             "league": league["code"],
-                            "league_id": league["league_id"],
                             "gates": {
                                 "min_toi_minutes": gates["min_toi_minutes"],
                                 "min_games": gates["min_games"],
@@ -512,8 +388,6 @@ def main() -> int:
                                 "sh_min_games": GATES["SH"]["min_games"],
                             },
                         },
-                        # `_scale` is generator bookkeeping — strip it so the
-                        # published catalog carries only the real contract.
                         "metrics": [{k: v for k, v in m.items()
                                      if not k.startswith("_")} for m in metrics],
                         "players": players_out,
@@ -551,7 +425,6 @@ def main() -> int:
           f"x {len(POSITIONS)} positions x {len(MANPOWER)} manpower states")
     print(f"  {total_players} invented players on {sum(len(l['teams']) for l in LEAGUES)} teams")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

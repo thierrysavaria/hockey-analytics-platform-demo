@@ -10,7 +10,6 @@
       return '<div class="bar"><span class="lab">' + esc(r.lab) + '</span><span class="trk"><span class="fil" style="width:' +
         Math.min(100, 100 * r.v / maxv) + '%"></span></span><span class="val">' + esc(r.txt) + '</span></div>'; }).join('') + '</div>';
   }
-  // Offensive-zone rink (shared drawing in rink.js): goal line on the right, blue line on the left.
   function rink(shots){
     var R = window.DemoRink, s = R.open('Shot map, offensive zone');
     shots.slice().sort(function(p, q){ return q[2] - p[2]; }).forEach(function(p){

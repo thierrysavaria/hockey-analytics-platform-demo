@@ -15,8 +15,6 @@ CREATE TABLE core.weight_set (
     manpower_code   TEXT NOT NULL REFERENCES core.manpower(manpower_code),
     archetype       TEXT,                     -- 'offensive','defensive','power', NULL = generic
     version         INT  NOT NULL DEFAULT 1,
-    author          TEXT,                     -- which coach/staffer specified it
-    effective_from  DATE NOT NULL DEFAULT CURRENT_DATE,
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
 
     -- Qualification gates. Rate stats over tiny samples are noise: a fourth-liner

@@ -26,12 +26,13 @@ The replacement ingests a whole league of advanced tracking data, models it into
 rating, and ships it as a static site that loads on a phone at a rink, no BI license, no server to
 keep alive, and every figure traceable to the pull that produced it.
 
-## The four decisions that do most of the work
+## The four decisions behind the player cards and ranking boards
 
-All four are visible on any card in the demo, and all four are enforced in SQL rather than left to
-the application layer.
+These four govern the rating model, so they apply to the player cards and the ranking boards. The
+other pages here (pre-scout, post-game, rosters) are descriptive and rank nobody, so none of this
+applies to them. All four are enforced in SQL rather than left to the application layer.
 
-**Percentiles need a population.** The pipeline ingests an entire league and narrows to one team
+**A percentile needs a population.** The pipeline ingests an entire league and narrows to one team
 only at the final delivery step. Ranking a player against his own teammates measures nothing; the
 comparison pool has to be the league. See [`sql/003_weighted_model.sql`](sql/003_weighted_model.sql).
 
@@ -100,8 +101,9 @@ python tools/generate_demo_data.py --out data/exports     # deterministic; --see
 ### The SQL
 
 Ten migrations from the production warehouse, with the program, data vendor and staff names
-replaced. They are the architecturally interesting ones rather than a complete history, and they
-reference the project's internal engineering notes (`the design notes`), which are not published here.
+replaced. They are the architecturally interesting ones rather than a complete history, and the
+schema is trimmed to what carries a decision worth reading. See [`sql/README.md`](sql/README.md)
+for what was left out and why.
 
 Worth reading even out of context:
 
@@ -150,3 +152,7 @@ python tools/check_render.py
 ## License
 
 MIT for the code. The synthetic data is fabricated and belongs to nobody.
+
+---
+
+Design assisted by Claude AI.

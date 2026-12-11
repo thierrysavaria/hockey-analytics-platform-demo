@@ -1,6 +1,4 @@
-// Rankings view: a leaderboard by overall rating, by an area, or by any single
-// weighted metric. Respects the live gate + weights. Rows call window.openCard()
-// (defined in main) to jump to that player's card.
+// Rankings view: leaderboard by overall rating, by area, or by a single metric.
 import { STATE } from './state.js?v=20261122a';
 import { computeBoard, areaValues } from './model.js?v=20261022a';
 import { esc, teamColor } from './util.js?v=20261019d';
@@ -11,9 +9,6 @@ export function drawRankings(){
   const d = STATE.data, board = computeBoard(), key = STATE.rankKey;
   const isMetric = key !== '__rating' && !key.startsWith('__area:');
 
-  // A single metric can only be ranked if it's IN the weighted model -- percentiles
-  // are only computed for weighted metrics. If it isn't, tell the coach to add it
-  // rather than showing an empty table.
   if(isMetric && !(STATE.weights[key] > 0)){
     const nm = STATE.byCode[key] ? STATE.byCode[key].name : key;
     document.getElementById('card').innerHTML =

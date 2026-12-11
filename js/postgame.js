@@ -1,5 +1,4 @@
 // Post-game reports (fake data). One page: a sidebar of games and the selected report on the right.
-// A report can be linked directly with postgame.html#game=<n>.
 (function(){
   'use strict';
   var D = window.DEMO_POSTGAME, $ = function(i){ return document.getElementById(i); };

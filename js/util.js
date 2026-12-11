@@ -1,21 +1,16 @@
 // Small shared helpers, no dependencies.
 
-/** HTML-escape a value for safe insertion into innerHTML. */
+// HTML-escape a value for safe insertion into innerHTML.
 export function esc(s){
   return String(s == null ? '' : s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 }
 
-/** minutes (e.g. 14.933) -> "m:ss" (e.g. "14:56"); "—" for null. */
 export function fmtTOI(min){
   if(min == null) return '—';
   const m = Math.floor(min), s = Math.round((min - m) * 60);
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Brand colors for the demo's invented teams, keyed by team name exactly as
- *  it appears in the exported board JSON. Picked as the darker shade of each
- *  made-up palette because the badge always renders white text on it, so a
- *  light fill would fail contrast. */
 const TEAM_COLORS = {
   // Atlantic Collegiate Hockey (ACH)
   'Northgate Chargers': '#CC0000',
@@ -41,9 +36,6 @@ const TEAM_COLORS = {
   'Whitecliff Wanderers': '#41556E',
 };
 
-/** Team badge color: brand color when known (see TEAM_COLORS above),
- *  otherwise a deterministic hash so an unmapped/future team is at least
- *  stable rather than random-per-render. */
 export function teamColor(t){
   if(!t) return '#8996A8';
   if(TEAM_COLORS[t]) return TEAM_COLORS[t];

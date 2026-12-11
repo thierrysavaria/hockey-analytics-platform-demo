@@ -1,6 +1,4 @@
 // Rosters & Movement page. Classic script (not a module) so the page also opens from disk.
-// Same behavior as the production page: season + league pills, team filter, name search,
-// a sortable roster table, a "recently added / traded" panel, and a searchable season history.
 (function(){
   'use strict';
   var D = window.DEMO_ROSTERS;

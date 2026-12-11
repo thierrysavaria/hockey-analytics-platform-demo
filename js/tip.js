@@ -1,5 +1,4 @@
 // Classic-script copy of the video-button note from js/video.js, for pages that are not ES modules
-// (so they also open from disk). The button only shows a note; no video exists in the demo.
 (function(){
   var TEXT = 'Pulls up video on the real website', tip = null, pinned = null;
   function ensure(){ if(tip) return tip; tip = document.createElement('div'); tip.className = 'clip-tip';
