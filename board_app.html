@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('demo-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northgate player cards</title>
+<!-- Coach-facing player-card / ranking-board app. Structure only; styles in css/app.css, logic in ES modules under
+     js/ (entry: js/main.js). Percentiles are recomputed CLIENT-SIDE from the raw
+     values in board_<id>_<season>.json using the DB's value-proportional formula. -->
+<link rel="stylesheet" href="css/app.css?v=20261117a">
+<script src="js/theme.js?v=20261111a" defer></script>
+<script>
+// If this page is opened straight from disk (file://), the browser blocks the ES modules and
+// JSON it needs, and it would sit on "loading" forever. Say so instead, and explain the fix.
+// Also a watchdog: if a normal load has not finished after 12 s, say that rather than hang silently.
+(function(){
+  document.addEventListener('DOMContentLoaded', function(){
+    var err = document.getElementById('err'), sub = document.getElementById('sub');
+    if(location.protocol === 'file:'){
+      sub.textContent = 'needs a local web server';
+      err.style.display = '';
+      err.innerHTML = '<b>This page cannot run when opened straight from a file.</b> Browsers block the scripts and ' +
+        'data it loads from disk. Pick one of these:<br>' +
+        '1. Double-click <code>start_demo.cmd</code> (Windows) or run <code>./start_demo.sh</code>, then open ' +
+        '<code>http://localhost:8000/board_app.html</code>.<br>' +
+        '2. Or run <code>python -m http.server 8000</code> in this folder and open the same address.<br>' +
+        '3. Or use the hosted demo: <a href="https://thierrysavaria.github.io/hockey-analytics-platform-demo/board_app.html">' +
+        'thierrysavaria.github.io/hockey-analytics-platform-demo</a>.<br>' +
+        '<span style="opacity:.8">The other pages (home, rosters, dashboards, post-game reports) open fine from disk.</span>';
+      return;
+    }
+    var note = null, tick = setInterval(function(){
+      var app = document.getElementById('app');
+      if(app && app.style.display !== 'none'){ if(note) note.remove(); clearInterval(tick); }
+    }, 500);
+    setTimeout(function(){
+      var app = document.getElementById('app');
+      if(app && app.style.display === 'none' && err.style.display === 'none'){
+        note = document.createElement('div'); note.className = 'note';
+        note.textContent = 'Still loading. If this does not finish, check your connection and reload the page.';
+        sub.after(note);
+      }
+    }, 12000);
+  });
+})();
+</script>
+
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="index.html"><span class="dot"></span>Hockey Analytics Demo</a>
+  <a class="lnk" href="index.html">Home</a>
+  <a class="lnk active" href="board_app.html">Player cards &amp; rankings</a>
+  <a class="lnk" href="rosters.html">Rosters &amp; Movement</a>
+  <a class="lnk" href="dashboards.html">Dashboards</a>
+  <a class="lnk" href="postgame.html">Post-game reports</a>
+  <a class="lnk" href="https://github.com/thierrysavaria" target="_blank" rel="noopener">GitHub</a>
+  <button data-theme-toggle class="theme-toggle" aria-pressed="false">☾ Dark</button>
+</nav>
+<div class="wrap">
+  <h1>Player cards</h1>
+  <div class="sub" id="sub">loading…</div>
+
+  <div id="err" class="err" style="display:none"></div>
+  <!-- Shown only when a deep link (?season=/?player=) couldn't be honored
+       exactly -- see showNotice() in js/main.js. -->
+  <div id="deepNotice" class="err" style="display:none"></div>
+
+  <div id="app" style="display:none">
+    <div class="topctl">
+      <select id="leagueSel" title="Which league"></select>
+      <select id="posSel" title="Which position"></select>
+      <select id="seasonSel" title="Which season"></select>
+      <span class="seg">
+        <button id="vCards" aria-pressed="true">Cards</button>
+        <button id="vRank" aria-pressed="false">Rankings</button>
+      </span>
+      <span class="searchbox">
+        <input type="search" id="playerSearch" placeholder="Search player…" aria-label="Search player">
+      </span>
+      <select id="playerSel"></select>
+      <span class="searchbox" id="rankSearchBox" style="display:none">
+        <input type="search" id="rankSearch" placeholder="Search ranking…" aria-label="Search ranking by metric">
+      </span>
+      <select id="rankBy" style="display:none"></select>
+      <span class="searchbox" id="rankFindBox" style="display:none">
+        <input type="search" id="rankFind" placeholder="Find player in list…" aria-label="Find player in rankings table">
+      </span>
+      <span style="font-size:12px;color:var(--ink-3)" id="cohortHint"></span>
+      <button id="printBtn" class="btn" style="margin:0 0 0 auto"
+        title="Download this card or ranking board as a PDF">Download PDF</button>
+    </div>
+    <div class="note" id="pastSeasonNote" style="display:none"></div>
+    <div id="card"></div>
+    <div class="panel" id="controls"></div>
+  </div>
+</div>
+<!-- Client-side PDF generation for the Download PDF button (§ cards/rankings
+     are rendered live in the browser, so there's no pre-built file to link to
+     the way reports.html does -- this renders the current view to a PDF on
+     the fly). Loaded from Cloudflare's own cdnjs with `async`, so a slow or blocked CDN can never delay the app itself;
+     only the Download PDF button depends on it. -->
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+<script type="module" src="js/main.js?v=20261210a"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('demo-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosters and Movement | Hockey Analytics Demo</title>
+<link rel="stylesheet" href="css/app.css?v=20261117a">
+<link rel="stylesheet" href="css/pages.css?v=1">
+<script src="js/theme.js?v=20261111a" defer></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="index.html"><span class="dot"></span>Hockey Analytics Demo</a>
+  <a class="lnk" href="index.html">Home</a>
+  <a class="lnk" href="board_app.html">Player cards &amp; rankings</a>
+  <a class="lnk active" href="rosters.html">Rosters &amp; Movement</a>
+  <a class="lnk" href="dashboards.html">Dashboards</a>
+  <a class="lnk" href="postgame.html">Post-game reports</a>
+  <a class="lnk" href="https://github.com/thierrysavaria" target="_blank" rel="noopener">GitHub</a>
+  <button data-theme-toggle class="theme-toggle" aria-pressed="false">☾ Dark</button>
+</nav>
+<div class="wrap">
+  <h1>Rosters &amp; Movement</h1>
+  <div class="sub" id="sub">loading…</div>
+  <div class="demo-note">Invented rosters, stats and moves. Player names link to the matching card on the player-card board.</div>
+  <div id="err" class="err" style="display:none"></div>
+  <div id="app" style="display:none">
+    <div class="ctl" id="seasonPills"></div>
+    <div class="ctl" id="leaguePills"></div>
+    <div class="ctl">
+      <select id="teamSel"><option value="">All teams</option></select>
+      <input type="search" id="search" placeholder="Search player…">
+      <span class="asof" id="asof"></span>
+    </div>
+    <div class="movepanel" id="movepanel">
+      <div class="movehead">Recently added / traded <span class="asof" id="moveAsof"></span></div>
+      <input type="search" id="moveSearch" class="movesearch" placeholder="Search ALL adds and trades this season, not just the last 7 days…">
+      <div id="moveBody"></div>
+    </div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </div>
+</div>
+<script src="data/pages/rosters.js"></script>
+<script src="js/rosters.js"></script>
+</body>
+</html>

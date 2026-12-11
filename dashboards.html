@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('demo-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboards | Hockey Analytics Demo</title>
+<link rel="stylesheet" href="css/app.css?v=20261117a">
+<link rel="stylesheet" href="css/pages.css?v=1">
+<script src="js/theme.js?v=20261111a" defer></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="index.html"><span class="dot"></span>Hockey Analytics Demo</a>
+  <a class="lnk" href="index.html">Home</a>
+  <a class="lnk" href="board_app.html">Player cards &amp; rankings</a>
+  <a class="lnk" href="rosters.html">Rosters &amp; Movement</a>
+  <a class="lnk active" href="dashboards.html">Dashboards</a>
+  <a class="lnk" href="postgame.html">Post-game reports</a>
+  <a class="lnk" href="https://github.com/thierrysavaria" target="_blank" rel="noopener">GitHub</a>
+  <button data-theme-toggle class="theme-toggle" aria-pressed="false">☾ Dark</button>
+</nav>
+<div class="wrap narrow">
+  <h1>Dashboards</h1>
+  <p class="lede">Analysis built elsewhere and served here as self-contained pages. Every dashboard below uses invented teams, players and numbers.</p>
+  <div class="dash-cat"><h2>Pre-scout</h2><p>Who the next opponent is and how they create offence.</p></div>
+  <div class="cards">
+    <a class="tile" href="dashboards/prescout.html"><h2>Pre-scout: offensive tendencies</h2>
+      <p>How each of ten teams generates even-strength chances, where from, and which plays work. Includes a last-5 head-to-head panel against Northgate.</p>
+      <p class="mut">Refreshed weekly · season 2026-27</p></a>
+  </div>
+  <div class="dash-cat"><h2>Scouting</h2><p>Evaluating players who change teams.</p></div>
+  <div class="cards">
+    <a class="tile" href="dashboards/transfer-portal.html"><h2>Transfer production analysis</h2>
+      <p>What happens to scoring when a player moves conference: net talent flow, the busiest routes, stat-inflating programs and a production translator.</p>
+      <p class="mut">Four seasons of invented portal data</p></a>
+  </div>
+  <div class="dash-cat"><h2>Team tendencies</h2><p>How our offence compares with the best teams in the league.</p></div>
+  <div class="cards">
+    <a class="tile" href="dashboards/tactical-analysis.html"><h2>Tactical analysis report</h2>
+      <p>Every team in the league ranked by chance quality, where Northgate sits in that ranking, and three placeholder play types.</p>
+      <p class="mut">Refreshed weekly · season 2026-27</p></a>
+  </div>
+  <p class="note">In the real system each dashboard is built in its own project and registered in one config file; the site copies it in and rebuilds this index automatically.</p>
+</div>
+</body>
+</html>

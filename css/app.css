@@ -1,0 +1,559 @@
+/* ============================================================================
+   Northgate Hockey Analytics -- shared stylesheet for all pages (index / board / junior).
+   Organized: tokens, base, nav, layout, controls, hub, card, rankings, weights,
+   junior table, misc. Class-based; pages include only the markup they need.
+   Dark theme (chosen to match the other dashboards).
+   ============================================================================ */
+
+/* ---- tokens ---- */
+:root{
+  /* Field-notes theme: warm paper, deep teal, ochre. Light by default, forest-dark optional. */
+  --ice:#F3EEE3; --paper:#FFFCF5; --surface-2:#ECE5D5; --surface-hover:#E4DCC9;
+  --scarlet:#B5532E; --ink:#1D2926; --ink-2:#47554F; --ink-3:#66756F;
+  --rule:#D8CFBB; --rule-2:#D8CFBB00; --slate:#66756F; --blueline:#0E7C7B;
+  --warn:#A8700F; --warn-bg:#FBEFD0; --warn-border:#EACB82;
+  --good:#2C7A56; --good-bg:#E3F1E8; --good-border:#A9D3BA;
+  --focus-bg:#F6E8C6; --focus-bg-hover:#F0DDAE;
+  --commit:#B8860B; --commit-bg:#FBF1D2; --commit-border:#E3C25A;
+}
+
+/* ---- light theme override (toggle, added -- dark stays default) ----
+   Manual toggle only, via [data-theme="light"] on <html> -- deliberately NOT
+   `prefers-color-scheme` or `color-scheme: light dark`. Coach D's goalie board
+   (deliver/build_goalie_artifact.py) hit a real bug from exactly that: the
+   browser's OWN "force dark mode for websites" feature re-inverted the page
+   regardless of our CSS, because it targets pages it detects as light. An
+   explicit, already-dark-by-default page with a same-site toggle doesn't
+   trigger that heuristic the same way. Values below reuse the SAME
+   already-shipped, print-tested light palette from the @media print /
+   .pdf-export blocks further down this file -- not new, unvetted colors. */
+:root[data-theme="dark"]{
+  --ice:#0F1613; --paper:#17211C; --surface-2:#1F2C26; --surface-hover:#27362F;
+  --ink:#E7EEE8; --ink-2:#AEBDB4; --ink-3:#8DA096; --rule:#2B3A32; --rule-2:#2B3A3200;
+  --slate:#8DA096; --blueline:#4FC1B0; --scarlet:#E0835A;
+  --warn:#E0A84A; --warn-bg:rgba(224,168,74,.14); --warn-border:rgba(224,168,74,.38);
+  --good:#5BC590; --good-bg:rgba(91,197,144,.14); --good-border:rgba(91,197,144,.35);
+  --focus-bg:rgba(224,168,74,.16); --focus-bg-hover:rgba(224,168,74,.26);
+  --commit:#E3C25A; --commit-bg:rgba(227,194,90,.16); --commit-border:rgba(227,194,90,.45);
+}
+.theme-toggle{margin-left:auto;background:none;border:1px solid var(--rule);color:var(--ink-2);
+  border-radius:6px;padding:4px 9px;font-size:13px;cursor:pointer;line-height:1.3}
+.theme-toggle:hover{border-color:var(--blueline);color:var(--ink)}
+.theme-toggle:focus-visible{outline:2px solid var(--blueline);outline-offset:1px}
+
+/* ---- base ---- */
+*{box-sizing:border-box}
+body{margin:0;background:var(--ice);color:var(--ink);
+  font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.45;
+  -webkit-font-smoothing:antialiased}
+h1{font-weight:700;font-size:20px;letter-spacing:.02em;margin:0 0 2px}
+.mono{font-variant-numeric:tabular-nums}
+.sub{color:var(--ink-3);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+select,input[type=range],input[type=search]{font:inherit}
+select{padding:6px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--surface-2);color:var(--ink);font-size:13px}
+input[type=search]{padding:6px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--surface-2);color:var(--ink);font-size:13px}
+
+/* ---- nav (full-width bar, same on every page) ---- */
+/* Phone-width nav: brand + 5 links don't fit ~375-414px. Rather than wrap
+   (which pushes page content down unpredictably per-page) or truncate links,
+   let the bar scroll horizontally -- a coach can swipe it, same pattern as
+   the data tables below. nowrap keeps it one line so it scrolls instead of
+   wrapping into a ragged multi-row nav. */
+.nav{display:flex;align-items:center;gap:18px;padding:10px 20px;background:#05070B;color:#fff;margin-bottom:16px;
+  border-bottom:1px solid var(--rule);overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+.nav .brand{font-weight:700;color:#fff;text-decoration:none;font-size:15px;flex:none;white-space:nowrap}
+.nav .brand .dot{display:inline-block;width:10px;height:10px;border-radius:50%;
+  background:var(--scarlet);margin-right:7px;vertical-align:middle}
+.nav a.lnk{color:#8993A6;text-decoration:none;font-size:13px;padding:4px 2px;border-bottom:2px solid transparent;
+  flex:none;white-space:nowrap}
+.nav a.lnk:hover{color:#fff}
+.nav a.lnk.active{color:#fff;border-bottom-color:var(--scarlet)}
+@media(max-width:480px){.nav{gap:13px;padding:10px 14px}}
+
+/* ---- layout ---- */
+/* Widened 960 -> 1180 so the AS card's 8 areas-of-the-game
+   donuts (added the "Short-Handed" area) have room to sit on one line without
+   feeling cramped, and so the weights/gates panel below the card -- sharing
+   this same .wrap -- widens right along with it, no separate change needed. */
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 24px}
+.wrap.narrow{max-width:820px}
+@media(max-width:480px){.wrap{padding:0 13px 20px}}
+
+/* ---- player search (board, card view) ---- */
+.searchbox{position:relative;display:inline-flex;align-items:center}
+.searchbox::before{content:"";position:absolute;left:9px;width:13px;height:13px;pointer-events:none;
+  background:var(--ink-3);
+  -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="black" stroke-width="2.5"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="black" stroke-width="2.5" stroke-linecap="round"/></svg>') center/contain no-repeat;
+  mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="black" stroke-width="2.5"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="black" stroke-width="2.5" stroke-linecap="round"/></svg>') center/contain no-repeat;}
+.searchbox input[type=search]{padding-left:28px;width:170px}
+.searchbox input[type=search]::-webkit-search-cancel-button{cursor:pointer}
+@media(max-width:480px){.searchbox, .searchbox input[type=search]{width:100%}}
+
+/* ---- top controls bar (board) ---- */
+.topctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+/* Phone: each control gets its own full-width row instead of cramming a
+   dozen selects/buttons into wrapped fragments -- easier to tap, no control
+   left orphaned mid-line. #printBtn's margin-left:auto (desktop: pushed to
+   the right of the bar) is reset so it doesn't strand itself alone. */
+@media(max-width:480px){
+  .topctl{flex-direction:column;align-items:stretch}
+  .topctl > select, .topctl > .seg, .topctl > .searchbox, .topctl > #printBtn{width:100%;margin:0 !important}
+  .topctl > .seg button{flex:1}
+}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;padding:6px 13px;border:0;background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blueline);color:#fff}
+/* editable number field paired with every slider: click and type an exact value */
+.numin{width:52px;font:inherit;font-size:11px;text-align:right;padding:2px 4px;
+  border:1px solid var(--rule);border-radius:4px;background:var(--surface-2);color:var(--ink)}
+.gate .numin{width:64px}
+
+/* ---- hub tiles (index) ---- */
+.lede{color:var(--ink-2);font-size:15px;margin:0 0 22px;max-width:620px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:620px){.cards{grid-template-columns:1fr}}
+.tile{display:block;background:var(--paper);border:1px solid var(--rule);border-radius:11px;
+  padding:20px 20px 18px;text-decoration:none;color:inherit;transition:border-color .1s, box-shadow .1s}
+.tile:hover{border-color:var(--blueline);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.tile h2{font-size:17px;margin:0 0 6px}
+.tile p{margin:0;font-size:13.5px;color:var(--ink-2)}
+/* secondary line on a report tile (how many players link to cards) */
+.tile p.mut{font-size:12px;color:var(--ink-3);margin-top:3px}
+/* Roster & Movement: a player name that links to his player card. Underlined
+   dotted rather than colored -- it has to read as 'there is more here' without
+   turning a long roster table into a wall of blue, and most rows in the
+   non-card leagues have no link, so the linked ones shouldn't dominate. */
+.nm .cardlink{color:inherit;text-decoration:underline;text-decoration-style:dotted;
+              text-decoration-color:var(--ink-3);text-underline-offset:2px}
+.nm .cardlink:hover{text-decoration-style:solid;color:var(--accent,inherit)}
+.tile .go{margin-top:12px;font-weight:600;font-size:13.5px;color:var(--blueline)}
+.ask{background:var(--surface-2);border:1px solid var(--rule);border-radius:9px;padding:13px 16px;margin:22px 0 0;font-size:13.5px;color:var(--ink-2)}
+.ask b{color:var(--ink)}
+.meta{margin-top:16px;font-size:12px;color:var(--ink-3)}
+
+/* ---- player card ---- */
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:9px;overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);margin-bottom:16px}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--rule)}
+/* team badge: full school name, colored per team (Northgate = scarlet). No logo images yet. */
+.logo{display:inline-flex;align-items:center;flex:none;padding:5px 11px;border-radius:6px;
+  color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.02em;white-space:nowrap;
+  max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.hd .nm{font-weight:700;font-size:18px;white-space:nowrap}
+.hd .nm .no{color:var(--ink-3);margin-right:4px}
+/* flex:1;min-width:0 is what actually makes the ellipsis above apply instead
+   of overflowing the header -- a flex item's default min-width is its content
+   size, which for nowrap text is its full un-truncated width. Was already
+   wrong on desktop for a long enough bio; phone-width cards (logo + name +
+   bio + 4 manpower buttons in ~340px) hit it immediately. */
+.hd .bio{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.mp{margin-left:auto;display:flex;gap:3px;flex:none}
+.mp button{font:inherit;font-weight:600;font-size:12px;padding:3px 9px;border-radius:4px;
+  border:1px solid var(--rule);background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.mp button[aria-pressed=true]{background:var(--blueline);border-color:var(--blueline);color:#fff}
+.mp button:disabled{opacity:.4;cursor:not-allowed}
+.strip{display:flex;align-items:flex-start;padding:9px 14px;border-bottom:1px solid var(--rule);flex-wrap:wrap;row-gap:6px}
+.stat{padding:2px 13px 0;border-right:1px solid var(--rule)}
+.stat:last-child{border-right:0}
+.stat .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.stat .v{font-weight:700;font-size:18px;line-height:1.15}
+.stat .v.big{color:var(--scarlet);font-size:22px}
+.stat .v small{font-size:12px;color:var(--ink-3);font-weight:500}
+/* Rating cell grew a sparkline + caption under it (season-over-season trend,
+   ) -- give it real room rather than letting it crowd
+   the next column; the strip has space to spare and wraps anyway. */
+.stat.rating-stat{padding-right:20px;min-width:218px}
+.ratespark{margin-top:4px;cursor:default}
+.ratespark svg{display:block}
+.ratespark-x{font-size:8.5px;color:var(--ink-3);letter-spacing:.02em;margin-top:2px;display:flex;flex-wrap:wrap;gap:0 7px}
+.ratespark-x .rs-pt{white-space:nowrap}
+.ratespark-x .rs-pt b{font-weight:600;color:var(--ink-2);font-size:9px}
+.ratespark-x .rs-note{color:var(--ink-3);font-style:italic}
+.body{padding:12px 14px}
+.areas-hd{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:8px}
+/* areas -- donuts. Flexbox, not a fixed-N-column grid (was repeat(7,1fr),
+   which silently wrapped the 8th area -- "Short-Handed" -- onto its own row
+   the moment a board grew past 7 areas). flex-wrap + space-evenly means:
+   however many areas a board has (3 on SH, up to 8 on AS) they spread evenly
+   across the full width on one line when they fit, instead of bunching to the
+   left the way a partially-filled grid row would with only 3-4 items (PP/SH boards). Below ~640px they wrap to multiple even rows
+   instead of shrinking illegibly thin. */
+.dgrid{display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:10px 4px}
+.dcell{flex:1 1 84px;max-width:130px;text-align:center}
+@media(max-width:640px){.dcell{flex-basis:70px;max-width:100px}}
+@media(max-width:380px){.dcell{flex-basis:64px;max-width:84px}}
+.dcell .dn{font-size:9.5px;color:var(--ink-2);margin-bottom:2px;height:24px;display:flex;
+  align-items:flex-end;justify-content:center;line-height:1.15}
+.dcell .dw{font-size:8.5px;color:var(--ink-3);margin-top:1px}
+.dcell .muted{color:var(--ink-3);opacity:.6}
+/* standouts */
+.so{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
+.so>div{padding:9px 12px}.so>div+div{border-left:1px solid var(--rule)}
+@media(max-width:520px){.so{grid-template-columns:1fr}.so>div+div{border-left:0;border-top:1px solid var(--rule)}}
+.so h4{font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 5px}
+.so h4.g{color:var(--good)}.so h4.b{color:var(--warn)}
+.sitem{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:2px 0;color:var(--ink-2)}
+.sitem .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem .mv{font-weight:600;flex:none}.sitem .mv.g{color:var(--good)}.sitem .mv.b{color:var(--warn)}
+.sitem .mdelta{font-size:11px;font-weight:600;flex:none;margin-left:8px;color:var(--ink-3)}.sitem .mdelta.g{color:var(--good)}.sitem .mdelta.b{color:var(--warn)}
+.sitem .fam{color:var(--ink-3);font-size:9px;text-transform:uppercase;letter-spacing:.05em;margin-right:5px}
+.sitem.gated{opacity:.55}
+.sitem .mv.gate-note{font-weight:400;color:var(--ink-3);text-align:right}
+.sitem .mv.gate-note small{font-weight:400;white-space:nowrap}
+/* Collapsed-by-default expansion of Stands out/Needs work into every
+   weighted metric. */
+.allmetrics{border-top:1px solid var(--rule)}
+.allmetrics summary{cursor:pointer;padding:9px 12px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2);list-style:none}
+.allmetrics summary::-webkit-details-marker{display:none}
+.allmetrics summary::before{content:"▸ ";display:inline-block}
+.allmetrics[open] summary::before{content:"▾ "}
+.allmetrics summary:hover{color:var(--ink-1)}
+.allm{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:0 12px 10px}
+@media(max-width:520px){.allm{grid-template-columns:1fr}}
+/* guardrail chips */
+.foot{padding:8px 14px;background:var(--surface-2);border-top:1px solid var(--rule);display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chip{font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--rule);background:var(--paper);color:var(--ink-2)}
+.chip.bad{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn);font-weight:600}
+.chip.good{background:var(--good-bg);border-color:var(--good-border);color:var(--good)}
+.chip.commit{background:var(--commit-bg);border-color:var(--commit-border);color:var(--commit);font-weight:700}
+
+/* Northgate verbal commit highlight -- gold, deliberately distinct from the --focus-bg
+   row tint (that marks "plays for Northgate now"; this marks "will play for Northgate").
+   A small pin/star badge next to the name on the card, plus a tinted +
+   left-bordered row in rankings so it reads at a glance without hunting
+   for a chip. */
+.commit-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;
+  letter-spacing:.02em;text-transform:uppercase;color:var(--commit);
+  background:var(--commit-bg);border:1px solid var(--commit-border);border-radius:20px;
+  padding:2px 8px;margin-left:8px;vertical-align:middle}
+table.rank tr.committed td{background:var(--commit-bg);box-shadow:inset 3px 0 0 var(--commit)}
+table.rank tr.committed:hover td{background:var(--commit-border)}
+table.rank tr.found td{background:rgba(92,138,230,.18);box-shadow:inset 3px 0 0 var(--blueline);
+  transition:background .3s ease}
+@keyframes rankFindPulse{0%{background:rgba(92,138,230,.45)}100%{background:rgba(92,138,230,.18)}}
+table.rank tr.found td{animation:rankFindPulse .6s ease-out}
+
+/* committed.html's inline card expand/collapse (reuses cards.js's own .card
+   markup, so no new card styling needed here -- just the row/caret chrome). */
+.exp-caret{display:inline-block;width:1em;color:var(--ink-3);font-size:11px}
+.rank-vs{font-size:9.5px;color:var(--ink-3);font-weight:400;white-space:nowrap}
+table.rank tr.card-expand td{padding:10px 6px;background:var(--ice)}
+table.rank tr.card-expand .card{max-width:640px;margin:0 auto}
+
+/* ---- rankings table (board) ---- */
+/* Manpower pills above the table -- same .mp markup as the card header, but
+   not inside a flex row there, so give it one here (margin-left:auto on .mp
+   still pushes it to the right edge, same visual spot as on the card). */
+.rank-toolbar{display:flex;margin-bottom:8px}
+/* Gate filters inside the Rankings view. Collapsed by
+   default via <details> so the leaderboard still opens as a leaderboard --
+   the filters are there when wanted without pushing the table below the fold.
+   Reuses .gates/.gate from the Cards panel (same markup, same setGate), so
+   there is no second set of filter styles to keep in sync. */
+.rank-gates{background:var(--paper);border:1px solid var(--rule);border-radius:9px;
+  padding:0 13px;margin-bottom:10px}
+.rank-gates summary{cursor:pointer;padding:9px 0;font-size:12px;font-weight:600;
+  color:var(--ink-2);list-style:none}
+.rank-gates summary::-webkit-details-marker{display:none}
+.rank-gates summary::before{content:'▸ ';color:var(--ink-3)}
+.rank-gates[open] summary::before{content:'▾ '}
+.rank-gates summary:hover{color:var(--ink)}
+.rank-gates .gates{padding-bottom:12px;margin-bottom:0}
+.rankwrap{background:var(--paper);border:1px solid var(--rule);border-radius:9px;overflow:auto;max-height:72vh}
+table.rank{border-collapse:collapse;width:100%;font-size:13px}
+table.rank th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);padding:8px 12px;border-bottom:1px solid var(--rule)}
+table.rank td{padding:6px 12px;border-bottom:1px solid var(--rule)}
+table.rank tr{cursor:pointer}
+table.rank tbody tr:hover,table.rank tr:hover{background:var(--surface-hover)}
+table.rank .num{text-align:right;font-variant-numeric:tabular-nums}
+table.rank .strong{font-weight:700}
+table.rank .pl{font-weight:600}
+table.rank tr.focus-team td{background:var(--focus-bg)}
+table.rank tr.focus-team:hover td{background:var(--focus-bg-hover)}
+/* A dark brand color (navy, black, dark red -- several teams) nearly vanished
+   against the dark theme's near-black row background. A light ring makes every dot read
+   clearly regardless of how dark its own color is, without altering the real
+   team colors themselves (util.js teamColor is untouched). */
+.tdot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle;
+  box-shadow:0 0 0 1px rgba(231,234,239,.55);}
+.rankmsg{padding:26px 22px;color:var(--ink-2);font-size:14px;line-height:1.55}
+.rankmsg b{color:var(--ink)} .rankmsg p{margin:8px 0 0}
+
+/* ---- weights / gates panel (board) ---- */
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:9px;padding:14px 16px;margin-bottom:16px}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:0 0 10px}
+.gates{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:6px}
+@media(max-width:560px){.gates{grid-template-columns:1fr}}
+.gate label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.gate label b{font-weight:600}
+.gate input[type=range]{width:100%}
+/* Cohort dropdowns (birth year / class year): a slider gate's label sits
+   beside a small numeric field of matching visual weight, but a <select>'s
+   own text ("All ages") made the default browser control read louder than
+   the label above it. Match .numin's compactness instead -- label on its
+   own line, a slim full-width select below, same rhythm as label+slider. */
+.gate-sel label{display:block;justify-content:normal;margin-bottom:4px}
+.gate-sel select{width:100%;font-size:11px;padding:4px 6px;border-radius:4px}
+.wfam{border-top:1px solid var(--rule);padding-top:9px;margin-top:9px}
+.wfam .fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.wfam .fh .fn{font-weight:600;font-size:12px}
+.wfam .fh .fs{font-size:11px;color:var(--blueline);font-weight:600}
+.wrow{display:grid;grid-template-columns:150px 1fr 52px;gap:8px;align-items:center;padding:1.5px 0}
+/* The label ellipsizes, but the clip icon must NEVER be truncated with it --
+   it used to live inside the same overflow:hidden box, so any long metric
+   name cut the video button off entirely . Flex row:
+   text shrinks, icon is flex-none. Full name stays available on hover via
+   the title attribute. */
+.wrow .wn{font-size:11px;color:var(--ink-2);display:flex;align-items:center;gap:2px;min-width:0}
+.wrow .wn .wn-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wrow .wn .clip-icon{flex:none}
+.addrow{margin-top:5px}
+.addrow select{font-size:11px;padding:3px 6px}
+/* Phone: 150px label + slider + 52px number field doesn't fit ~375px content
+   width. Drop to two rows -- metric name on its own line, slider+number below
+   -- rather than shrinking the label until it's unreadable. */
+@media(max-width:480px){
+  .wrow{grid-template-columns:1fr 52px;grid-template-areas:"name name" "slider num";row-gap:2px}
+  .wrow .wn{grid-area:name;white-space:normal}
+  .wrow input[type=range]{grid-area:slider}
+  .wrow input[type=number]{grid-area:num}
+}
+.btn{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:6px;border:1px solid var(--blueline);
+  background:var(--blueline);color:#fff;cursor:pointer;margin-top:12px}
+.btn.secondary{background:transparent;color:var(--blueline)}
+.btn:disabled{opacity:.4;cursor:default}
+.note{font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.5}
+
+/* ---- coach settings presets ---- */
+.preset-grid{display:flex;flex-direction:column;gap:7px;margin-top:2px}
+.preset-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.preset-row .pname{font-weight:600;font-size:11.5px;color:var(--ink-2);width:34px;flex-shrink:0}
+.preset-slot{display:inline-flex;align-items:stretch;border-radius:16px;overflow:hidden;
+  border:1px solid var(--rule);background:var(--surface-2);transition:border-color .15s}
+.preset-slot:has(.preset-load:not(:disabled)){border-color:color-mix(in srgb, var(--blueline) 35%, var(--rule))}
+.preset-load{font:inherit;font-size:12px;font-weight:600;padding:6px 13px;border:0;background:transparent;
+  color:var(--ink-2);cursor:pointer}
+.preset-load:not(:disabled):hover{color:var(--blueline)}
+.preset-load:disabled{color:var(--ink-3);opacity:.55;cursor:default}
+.preset-save{font:inherit;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+  padding:6px 10px;border:0;border-left:1px solid var(--rule);background:var(--paper);color:var(--ink-3);cursor:pointer}
+.preset-save:hover{background:var(--blueline);color:#fff}
+.preset-clear{font:inherit;font-size:13px;line-height:1;padding:6px 9px;border:0;border-left:1px solid var(--rule);
+  background:var(--paper);color:var(--ink-3);cursor:pointer}
+.preset-clear:not(:disabled):hover{background:var(--scarlet);color:#fff}
+.preset-clear:disabled{opacity:.35;cursor:default}
+
+/* ---- junior roster table ---- */
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pill{font:inherit;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:20px;border:1px solid var(--rule);
+  background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.pill[aria-pressed=true]{background:var(--blueline);border-color:var(--blueline);color:#fff}
+.asof{font-size:12px;color:var(--ink-3);margin-left:auto}
+/* leaguePills/seasonPills are also .ctl (pill chips) -- must stay a wrapping
+   row, not stack column -- so this only targets the filters row (team/search/asof). */
+@media(max-width:480px){.ctl:not(#leaguePills):not(#seasonPills){flex-direction:column;align-items:stretch}
+  .ctl:not(#leaguePills):not(#seasonPills) > *{margin:0 !important}.asof{order:99}}
+.tablewrap{background:var(--paper);border:1px solid var(--rule);border-radius:9px;overflow:auto;max-height:74vh}
+.tablewrap table{border-collapse:collapse;width:100%;font-size:13px}
+.tablewrap th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--ink-3);padding:8px 10px;border-bottom:1px solid var(--rule);cursor:pointer;white-space:nowrap}
+.tablewrap th.num,.tablewrap td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap th .ar{color:var(--blueline)}
+.tablewrap td{padding:6px 10px;border-bottom:1px solid var(--rule)}
+.tablewrap tbody tr:hover{background:var(--surface-hover)}
+.tablewrap td.nm{font-weight:600}
+.tablewrap td.strong{font-weight:700}
+.tag{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);
+  border:1px solid var(--rule);border-radius:4px;padding:0 4px;margin-left:6px}
+
+
+/* ---- junior roster table: PHONE ----
+   The table already scrolls (.tablewrap overflow:auto) with a sticky header
+   row, so this is not a reflow -- it's the three things that actually make a
+   wide roster table workable on a phone:
+
+   1. Sticky NAME column. Swiping right to reach GP/points scrolls the name off
+      screen, so you end up reading a row of numbers with no idea whose they
+      are. The name cell (.nm, written by website/js/junior.js) pins left while
+      the stat columns slide under it. z-index 2 vs the header's own sticky
+      layer, and 3 on the corner cell, or the header overlaps the pinned name
+      on vertical scroll.
+   2. Taller rows / bigger name links. A .cardlink is the main thing a coach
+      taps here, and 6px vertical padding is well under a comfortable touch
+      target.
+   3. max-height lifted. 74vh leaves a dead band under the table on a short
+      screen while the page itself also scrolls -- two nested scroll areas on
+      a phone is the worst case. Letting it run full height means one scroll. */
+@media(max-width:560px){
+  .tablewrap{max-height:none;-webkit-overflow-scrolling:touch}
+  .tablewrap table{font-size:12.5px}
+  .tablewrap th,.tablewrap td{padding-left:8px;padding-right:8px}
+  .tablewrap td{padding-top:9px;padding-bottom:9px}
+  .tablewrap td.nm,.tablewrap th:first-child{
+    position:sticky;left:0;background:var(--paper);z-index:2;
+    box-shadow:1px 0 0 var(--rule)}
+  .tablewrap th:first-child{background:var(--surface-2);z-index:3}
+  .tablewrap tbody tr:hover td.nm{background:var(--paper)}
+  .tablewrap td.nm .cardlink{display:inline-block;padding:2px 0}
+}
+
+/* ---- junior "recently added/traded" panel ---- */
+.movepanel{background:var(--paper);border:1px solid var(--rule);border-radius:9px;padding:12px 14px;margin-bottom:12px}
+.movehead{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);margin-bottom:6px}
+.movesearch{width:100%;box-sizing:border-box;padding:6px 9px;margin-bottom:8px;border:1px solid var(--rule);
+  border-radius:6px;background:var(--surface-2);color:var(--ink);font-size:13px}
+.moveempty{font-size:12px;color:var(--ink-3);line-height:1.5}
+.moverow{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.moverow:last-child{border-bottom:none}
+.moverow .mv-name{font-weight:600;min-width:150px}
+.moverow .mv-detail{color:var(--ink-2)}
+.moverow .mv-tag{font-size:9px;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 5px;margin-left:auto}
+@media(max-width:480px){.moverow .mv-name{min-width:0;width:100%}.moverow .mv-tag{margin-left:0}}
+.mv-tag.new{background:rgba(52,211,153,.16);color:#4ADE80}
+.mv-tag.team_change{background:rgba(92,138,230,.18);color:#8FB3F5}
+.mv-tag.candidate{background:rgba(245,165,36,.16);color:#F5B350}
+.mv-tag.departed{background:rgba(148,163,184,.16);color:#94A3B8}
+/* Full-season movement history, collapsed by default --
+   the board above answers "what changed this week", this is the reference list. */
+.movehist{margin-top:10px;border-top:1px solid var(--rule)}
+.movehist summary{cursor:pointer;padding:9px 2px;font-size:12px;font-weight:600;color:var(--ink-2);list-style:none}
+.movehist summary::-webkit-details-marker{display:none}
+.movehist summary::before{content:"▸ ";display:inline-block}
+.movehist[open] summary::before{content:"▾ "}
+.movehist summary:hover{color:var(--ink-1)}
+.movehist-body{max-height:340px;overflow-y:auto;padding-bottom:4px}
+.moverow .mv-when{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- print / save-as-PDF (player card & rankings) ---- */
+/* Print always uses a light palette regardless of screen theme -- readable on
+   paper, doesn't burn ink on a dark background. Redefining the tokens cascades
+   through every var()-based rule in this file automatically. */
+@media print{
+  :root{
+    --ice:#fff; --paper:#fff; --surface-2:#f4f6f8; --surface-hover:#f4f6f8;
+    --ink:#151A24; --ink-2:#4A5568; --ink-3:#646e7f; --rule:#E3E7ED;
+    --focus-bg:#FBEBEB; --focus-bg-hover:#F6DADA;
+    --warn-bg:#FEF3C7; --warn-border:#FDE68A; --good-bg:#ECFDF5; --good-border:#A7F3D0;
+    --commit-bg:#FEF6DC; --commit-border:#F2C94C;
+  }
+  body{background:#fff}
+  .nav, .topctl, .panel, #controls{display:none !important}
+  .wrap{max-width:100%;padding:0}
+  .card, .rankwrap, .tablewrap{box-shadow:none;border:1px solid #CBD2DB}
+  .rankwrap, .tablewrap{max-height:none;overflow:visible}
+  table.rank th, .tablewrap th{position:static}   /* sticky headers repeat oddly across print pages */
+  a.tile{break-inside:avoid}
+}
+
+/* Same light-palette override, applied via JS as a body class while the
+   Download PDF button's html2canvas capture runs (it renders #card in place,
+   not through the print pipeline, so @media print doesn't apply -- this is
+   the same token set, reused). Also un-clips the rankings table so the whole
+   list is captured, not just the scrolled-into-view portion. */
+body.pdf-export{
+  --ice:#fff; --paper:#fff; --surface-2:#f4f6f8; --surface-hover:#f4f6f8;
+  --ink:#151A24; --ink-2:#4A5568; --ink-3:#8996A8; --rule:#E3E7ED;
+  --focus-bg:#FBEBEB; --focus-bg-hover:#F6DADA;
+  --warn-bg:#FEF3C7; --warn-border:#FDE68A; --good-bg:#ECFDF5; --good-border:#A7F3D0;
+  --commit-bg:#FEF6DC; --commit-border:#F2C94C;
+  background:#fff;
+}
+body.pdf-export .rankwrap, body.pdf-export .tablewrap{max-height:none;overflow:visible}
+body.pdf-export table.rank th{position:static}
+
+/* ---- error / file-fallback box ---- */
+.err{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn);border-radius:9px;padding:16px 18px;line-height:1.5;margin-bottom:14px}
+.err b{color:#FBC77A}
+
+/* ---- video layer (clip playback from a metric click) ---- */
+/* Icon sits inline after a metric label (.wn in the weight rows, .mn in
+   standouts) -- kept small to fit those tight rows, but padded to a real
+   tap target (not just the glyph) since this is used rinkside on phones. */
+.clip-icon{display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;margin-left:5px;padding:6px;border:0;background:none;
+  color:var(--blueline);font-size:10px;cursor:pointer;vertical-align:middle;
+  border-radius:50%}
+.clip-icon:hover, .clip-icon:active{background:var(--surface-hover)}
+.clip-icon.clip-composite{color:var(--ink-3);cursor:help}
+
+.clip-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);
+  display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.clip-modal{background:var(--paper);border:1px solid var(--rule);border-radius:12px;
+  width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.clip-hd{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--rule)}
+.clip-title{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Jersey + name, so the coach knows who to watch for in the clip. */
+.clip-player{color:var(--scarlet);margin-right:7px}
+.clip-close{background:none;border:0;color:var(--ink-2);font-size:26px;line-height:1;
+  cursor:pointer;padding:4px 10px;margin:-4px -6px -4px 10px;border-radius:6px}
+.clip-close:hover, .clip-close:active{background:var(--surface-hover);color:var(--ink)}
+.clip-playlist-body{padding:16px}
+.clip-playlist-hint{margin:0 0 14px;color:var(--ink-2);font-size:13px;line-height:1.4}
+.clip-playlist-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clip-playlist-form select, .clip-playlist-form input{height:36px;padding:0 8px;
+  border:1px solid var(--rule);border-radius:8px;background:var(--surface-2);
+  color:var(--ink);font-size:13px;max-width:220px}
+.clip-playlist-form .clip-folder-select{flex:1;min-width:140px}
+.clip-playlist-form .clip-playlist-go{height:36px;padding:0 16px}
+.clip-playlist-status{margin-top:12px;font-size:12.5px;color:var(--ink-2)}
+.clip-playlist-status a{color:var(--blueline)}
+.clip-playlist-form .clip-sl-user, .clip-playlist-form .clip-sl-pass{flex:1;min-width:140px}
+.clip-playlist-switch{margin:12px 0 0;font-size:12px}
+.clip-playlist-switch a{color:var(--ink-3)}
+
+@media(max-width:600px){
+  .clip-overlay{padding:0}
+  .clip-modal{width:100%;height:100%;max-height:100%;border-radius:0}
+  .clip-icon{width:26px;height:26px}   /* bigger tap target on touch screens */
+}
+.err input[type=file]{display:block;margin-top:10px}
+
+/* ---- demo-only: note shown on the placeholder video button (see js/video.js) ---- */
+.clip-tip{position:fixed;z-index:1100;max-width:220px;padding:6px 10px;border-radius:7px;
+  background:#151A24;color:#fff;font-size:12px;line-height:1.3;font-weight:500;
+  pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
+.clip-tip.on{opacity:1;transform:none}
+
+
+/* ============================================================================
+   Demo theme layer ("field notes"): own palette, serif headings, side navigation,
+   squarer corners. Deliberately different from the production site's look.
+   ============================================================================ */
+body{font-family:'Avenir Next','Segoe UI','DM Sans',system-ui,sans-serif;font-size:14.5px;letter-spacing:.005em}
+h1,h2,h3,.brand,.kpi .v,h2.pg{font-variant-ligatures:none;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Crimson Text',serif;letter-spacing:0}
+h1{font-size:28px;font-weight:600;margin-bottom:4px}
+h2.pg{font-weight:600;font-size:22px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+.sub{letter-spacing:.09em;font-size:11.5px}
+.kpi,.pg-wrap,.panel,.rink,.tile,.callout,.demo-note,.card,.tablewrap,.rankwrap,.gitem,
+select,input[type=search],input[type=number],.theme-toggle,button{border-radius:2px}
+.callout{border-radius:0}
+.bar .trk,.bar .fil{border-radius:1px;height:9px}
+.tile{border-radius:2px;border-left:4px solid var(--blueline);box-shadow:none}
+.tile:hover{background:var(--surface-hover)}
+.pg-table th{text-transform:none;letter-spacing:.01em;font-size:12px;font-weight:600;color:var(--ink-2);border-bottom:2px solid var(--ink-3)}
+.nav{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--rule)}
+.nav .brand{color:var(--ink);font-size:17px;font-weight:600}
+.nav .brand .dot{border-radius:1px;width:9px;height:9px;background:var(--blueline);transform:rotate(45deg)}
+.nav a.lnk{color:var(--ink-2);border-bottom:2px solid transparent}
+.nav a.lnk:hover{color:var(--ink)}
+.nav a.lnk.active{color:var(--ink);border-bottom-color:var(--blueline);font-weight:600}
+@media(min-width:900px){
+  body{padding-left:224px}
+  .nav{position:fixed;left:0;top:0;bottom:0;width:224px;flex-direction:column;align-items:stretch;gap:2px;
+    padding:26px 14px 18px;margin:0;overflow-y:auto;overflow-x:hidden;border-bottom:0;border-right:1px solid var(--rule);z-index:50}
+  .nav .brand{margin:0 0 22px 10px;white-space:normal;line-height:1.2}
+  .nav a.lnk{padding:9px 12px;border-bottom:0;border-left:3px solid transparent;font-size:13.5px;white-space:normal}
+  .nav a.lnk.active{background:var(--surface-2);border-left-color:var(--blueline)}
+  .nav a.lnk:hover{background:var(--surface-hover)}
+  .theme-toggle{margin:auto 10px 0;align-self:flex-start}
+}
+
+/* Explainer at the bottom of every card (moved from the home page). */
+.why{padding:14px 18px 16px;border-top:1px solid var(--rule);font-size:13px;line-height:1.6;color:var(--ink-2)}
+.why h3{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:700}
+.why p{margin:0 0 6px}
+.why ul{margin:0;padding-left:18px}
+.why li{margin:3px 0}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('demo-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-game reports | Hockey Analytics Demo</title>
+<link rel="stylesheet" href="css/app.css?v=20261117a">
+<link rel="stylesheet" href="css/pages.css?v=1">
+<script src="js/theme.js?v=20261111a" defer></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="index.html"><span class="dot"></span>Hockey Analytics Demo</a>
+  <a class="lnk" href="index.html">Home</a>
+  <a class="lnk" href="board_app.html">Player cards &amp; rankings</a>
+  <a class="lnk" href="rosters.html">Rosters &amp; Movement</a>
+  <a class="lnk" href="dashboards.html">Dashboards</a>
+  <a class="lnk active" href="postgame.html">Post-game reports</a>
+  <a class="lnk" href="https://github.com/thierrysavaria" target="_blank" rel="noopener">GitHub</a>
+  <button data-theme-toggle class="theme-toggle" aria-pressed="false">☾ Dark</button>
+</nav>
+<div class="wrap">
+  <h1>Post-game reports</h1>
+  <div class="sub" id="sub"></div>
+  <div class="demo-note">Twelve invented games for Northgate. Each report is generated from simulated shot data; players are the same invented skaters as on the player cards.</div>
+  <div class="pgl">
+    <aside class="side">
+      <input type="search" id="q" placeholder="Search opponent or date…" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+      <div class="ctl" id="chips" style="margin-bottom:8px"></div>
+      <div class="sec" style="margin:8px 0 2px">ES xG share by game</div>
+      <svg id="trend" class="trend" viewBox="0 0 280 70" preserveAspectRatio="none"></svg>
+      <div id="list"></div>
+    </aside>
+    <main id="view"></main>
+  </div>
+</div>
+<script src="data/pages/postgame.js"></script>
+<script src="js/tip.js"></script>
+<script src="js/rink.js"></script>
+<script src="js/postgame.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{if(localStorage.getItem('demo-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tactical analysis | Hockey Analytics Demo</title>
+<link rel="stylesheet" href="../css/app.css?v=20261117a">
+<link rel="stylesheet" href="../css/pages.css?v=1">
+<script src="../js/theme.js?v=20261111a" defer></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="../index.html"><span class="dot"></span>Hockey Analytics Demo</a>
+  <a class="lnk" href="../index.html">Home</a>
+  <a class="lnk" href="../board_app.html">Player cards &amp; rankings</a>
+  <a class="lnk" href="../rosters.html">Rosters &amp; Movement</a>
+  <a class="lnk active" href="../dashboards.html">Dashboards</a>
+  <a class="lnk" href="../postgame.html">Post-game reports</a>
+  <a class="lnk" href="https://github.com/thierrysavaria" target="_blank" rel="noopener">GitHub</a>
+  <button data-theme-toggle class="theme-toggle" aria-pressed="false">☾ Dark</button>
+</nav>
+<div class="wrap">
+  <a class="back" href="../dashboards.html">← Dashboards</a>
+  <h1>Tactical analysis report</h1>
+  <div class="sub" id="sub"></div>
+  <div id="out"></div>
+</div>
+<script src="../data/pages/tactical.js"></script>
+<script src="../js/tip.js"></script>
+<script src="../js/tactical.js"></script>
+</body>
+</html>
